@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SQLDatabase",
+    "displayName": "SQLDB_ETL_Metadata"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "cf8114c2-e08f-8952-4bd0-e0010cca5775"
+  }
+}

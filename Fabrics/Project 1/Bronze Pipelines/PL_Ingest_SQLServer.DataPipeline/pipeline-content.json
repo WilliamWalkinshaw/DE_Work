@@ -1,0 +1,227 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "Copy",
+        "typeProperties": {
+          "source": {
+            "type": "SqlServerSource",
+            "sqlReaderQuery": {
+              "value": "@concat(\n    'SELECT ',\n    variables('v_column_list'),\n    ' FROM ',\n    pipeline().parameters.p_source_table\n)",
+              "type": "Expression"
+            },
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00",
+            "datasetSettings": {
+              "type": "SqlServerTable",
+              "typeProperties": {
+                "database": "RetailCo"
+              },
+              "schema": [],
+              "externalReferences": {
+                "connection": "5b386474-e8e2-400d-bd48-32b5ae0c7a65"
+              },
+              "annotations": []
+            }
+          },
+          "sink": {
+            "type": "LakehouseTableSink",
+            "tableActionOption": "OverwriteSchema",
+            "applyVOrder": false,
+            "enableTimestampNtz": false,
+            "partitionOption": "None",
+            "datasetSettings": {
+              "type": "LakehouseTable",
+              "typeProperties": {
+                "schema": "Bronze_Layer",
+                "table": {
+                  "value": "@pipeline().parameters.p_target_table",
+                  "type": "Expression"
+                }
+              },
+              "schema": [],
+              "linkedService": {
+                "name": "Project1_Lakehouse",
+                "properties": {
+                  "type": "Lakehouse",
+                  "typeProperties": {
+                    "artifactId": "639d2935-c65a-9a6c-4f9e-9fc55027ffc3",
+                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "rootFolder": "Tables"
+                  },
+                  "annotations": []
+                }
+              },
+              "annotations": []
+            }
+          },
+          "translator": {
+            "type": "TabularTranslator",
+            "typeConversion": true,
+            "typeConversionSettings": {
+              "allowDataTruncation": true,
+              "treatBooleanAsNumber": false
+            }
+          },
+          "enableStaging": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "copy_source_to_bronze",
+        "dependsOn": [
+          {
+            "activity": "v_column_list",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Script",
+        "typeProperties": {
+          "scripts": [
+            {
+              "text": {
+                "value": "@concat(\n'INSERT INTO etl.ETL_Execution_Log\n(\n    batch_id,\n    pipeline_run_id,\n    source_table,\n    target_table,\n    load_type,\n    start_time,\n    status,\n    retry_count\n)\nVALUES\n(\n    ''', pipeline().parameters.p_batch_id, ''',\n    ''', pipeline().RunId, ''',\n    ''', pipeline().parameters.p_source_table, ''',\n    ''', pipeline().parameters.p_target_table, ''',\n    ''', pipeline().parameters.p_load_type, ''',\n    GETUTCDATE(),\n    ''Running'',\n    0\n);'\n)",
+                "type": "Expression"
+              },
+              "type": "NonQuery"
+            }
+          ],
+          "scriptBlockExecutionTimeout": "02:00:00"
+        },
+        "linkedService": {
+          "name": "Project1_Warehouse",
+          "properties": {
+            "type": "DataWarehouse",
+            "typeProperties": {
+              "artifactId": "1b95c810-2171-9ee8-4d7e-d0759b6eac4a",
+              "endpoint": "4fau7yxuhmqejla2y6g77yudgm-aobskrylayaufjjlcvyocwhtoa.datawarehouse.fabric.microsoft.com",
+              "workspaceId": "00000000-0000-0000-0000-000000000000"
+            },
+            "annotations": []
+          }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "log_start_execution",
+        "dependsOn": []
+      },
+      {
+        "type": "Lookup",
+        "typeProperties": {
+          "source": {
+            "type": "DataWarehouseSource",
+            "sqlReaderQuery": {
+              "value": "@concat(\n    'SELECT STRING_AGG(column_name, '','') WITHIN GROUP (ORDER BY column_order) AS column_list FROM etl.ETL_Column_Control WHERE control_id = ',\n    string(pipeline().parameters.p_control_id),\n    ' AND is_included = 1;'\n)",
+              "type": "Expression"
+            },
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00"
+          },
+          "datasetSettings": {
+            "type": "DataWarehouseTable",
+            "schema": [],
+            "linkedService": {
+              "name": "Project1_Warehouse",
+              "properties": {
+                "type": "DataWarehouse",
+                "typeProperties": {
+                  "artifactId": "1b95c810-2171-9ee8-4d7e-d0759b6eac4a",
+                  "endpoint": "4fau7yxuhmqejla2y6g77yudgm-aobskrylayaufjjlcvyocwhtoa.datawarehouse.fabric.microsoft.com",
+                  "workspaceId": "00000000-0000-0000-0000-000000000000"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          },
+          "firstRowOnly": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "lkp_get_column_config",
+        "dependsOn": [
+          {
+            "activity": "log_start_execution",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "SetVariable",
+        "typeProperties": {
+          "variableName": "v_column_list",
+          "value": {
+            "value": "@activity('lkp_get_column_config').output.value[0].column_list",
+            "type": "Expression"
+          }
+        },
+        "policy": {
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "v_column_list",
+        "dependsOn": [
+          {
+            "activity": "lkp_get_column_config",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      }
+    ],
+    "parameters": {
+      "p_control_id": {
+        "type": "string"
+      },
+      "p_source_table": {
+        "type": "string",
+        "defaultValue": "dbo.Customers"
+      },
+      "p_target_table": {
+        "type": "string",
+        "defaultValue": "customers"
+      },
+      "p_load_type": {
+        "type": "string"
+      },
+      "p_watermark_column": {
+        "type": "string"
+      },
+      "p_last_watermark": {
+        "type": "string"
+      },
+      "p_primary_keys": {
+        "type": "string"
+      },
+      "p_batch_id": {
+        "type": "string"
+      }
+    },
+    "variables": {
+      "v_column_list": {
+        "type": "String"
+      }
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "Lookup",
+        "typeProperties": {
+          "source": {
+            "type": "DataWarehouseSource",
+            "sqlReaderQuery": "SELECT\n    control_id,\n    source_table,\n    target_table,\n    load_type,\n    watermark_column,\n    last_successful_watermark,\n    primary_key_columns\nFROM etl.ETL_Control\nWHERE is_active = 1;",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00"
+          },
+          "datasetSettings": {
+            "type": "DataWarehouseTable",
+            "schema": [],
+            "linkedService": {
+              "name": "Project1_Warehouse",
+              "properties": {
+                "type": "DataWarehouse",
+                "typeProperties": {
+                  "artifactId": "1b95c810-2171-9ee8-4d7e-d0759b6eac4a",
+                  "endpoint": "4fau7yxuhmqejla2y6g77yudgm-aobskrylayaufjjlcvyocwhtoa.datawarehouse.fabric.microsoft.com",
+                  "workspaceId": "00000000-0000-0000-0000-000000000000"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          },
+          "firstRowOnly": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "lkp_get_active_tables",
+        "dependsOn": []
+      },
+      {
+        "type": "ForEach",
+        "typeProperties": {
+          "isSequential": true,
+          "items": {
+            "value": "@activity('lkp_get_active_tables').output.value",
+            "type": "Expression"
+          },
+          "activities": [
+            {
+              "type": "InvokePipeline",
+              "typeProperties": {
+                "parameters": {
+                  "p_control_id": "@string(item().control_id)",
+                  "p_source_table": "@item().source_table",
+                  "p_target_table": "@item().target_table",
+                  "p_load_type": "@item().load_type",
+                  "p_watermark_column": "@item().watermark_column",
+                  "p_last_watermark": "@string(item().last_successful_watermark)",
+                  "p_primary_keys": "@item().primary_key_columns",
+                  "p_batch_id": "@pipeline().RunId"
+                },
+                "waitOnCompletion": true,
+                "workspaceId": "00000000-0000-0000-0000-000000000000",
+                "pipelineId": "b28af9c7-b896-a30a-494e-6406e8091fd0",
+                "operationType": "InvokeFabricPipeline"
+              },
+              "externalReferences": {
+                "connection": "d8712276-f454-4e6b-a05b-250b3c44b372"
+              },
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "exe_ingest_source",
+              "dependsOn": []
+            }
+          ]
+        },
+        "name": "fe_each_active_table",
+        "dependsOn": [
+          {
+            "activity": "lkp_get_active_tables",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
