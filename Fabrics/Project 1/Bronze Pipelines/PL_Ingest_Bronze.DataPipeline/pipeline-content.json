@@ -5,22 +5,24 @@
         "type": "Lookup",
         "typeProperties": {
           "source": {
-            "type": "DataWarehouseSource",
-            "sqlReaderQuery": "SELECT\n    control_id,\n    source_table,\n    target_table,\n    load_type,\n    watermark_column,\n    last_successful_watermark,\n    primary_key_columns\nFROM etl.ETL_Control\nWHERE is_active = 1;",
+            "type": "FabricSqlDatabaseSource",
+            "sqlReaderQuery": "SELECT\n    control_id,\n    source_table,\n    target_table,\n    load_type,\n    watermark_column,\n    last_successful_watermark,\n    primary_key_columns,\n    last_successful_batch_id\nFROM dbo.ETL_Control\nWHERE is_active = 1;",
             "partitionOption": "None",
             "queryTimeout": "02:00:00"
           },
           "datasetSettings": {
-            "type": "DataWarehouseTable",
+            "type": "FabricSqlDatabaseTable",
             "schema": [],
-            "linkedService": {
-              "name": "Project1_Warehouse",
+            "connectionSettings": {
+              "name": "SQLDB_ETL_Metadata",
               "properties": {
-                "type": "DataWarehouse",
+                "type": "FabricSqlDatabase",
                 "typeProperties": {
-                  "artifactId": "1b95c810-2171-9ee8-4d7e-d0759b6eac4a",
-                  "endpoint": "4fau7yxuhmqejla2y6g77yudgm-aobskrylayaufjjlcvyocwhtoa.datawarehouse.fabric.microsoft.com",
+                  "artifactId": "cf8114c2-e08f-8952-4bd0-e0010cca5775",
                   "workspaceId": "00000000-0000-0000-0000-000000000000"
+                },
+                "externalReferences": {
+                  "connection": "7bad2053-70a5-4ee7-a6af-a3fd69e4d731"
                 },
                 "annotations": []
               }
@@ -52,14 +54,38 @@
               "type": "InvokePipeline",
               "typeProperties": {
                 "parameters": {
-                  "p_control_id": "@string(item().control_id)",
-                  "p_source_table": "@item().source_table",
-                  "p_target_table": "@item().target_table",
-                  "p_load_type": "@item().load_type",
-                  "p_watermark_column": "@item().watermark_column",
-                  "p_last_watermark": "@string(item().last_successful_watermark)",
-                  "p_primary_keys": "@item().primary_key_columns",
-                  "p_batch_id": "@pipeline().RunId"
+                  "p_control_id": {
+                    "value": "@string(item().control_id)",
+                    "type": "Expression"
+                  },
+                  "p_source_table": {
+                    "value": "@item().source_table",
+                    "type": "Expression"
+                  },
+                  "p_target_table": {
+                    "value": "@item().target_table",
+                    "type": "Expression"
+                  },
+                  "p_load_type": {
+                    "value": "@item().load_type",
+                    "type": "Expression"
+                  },
+                  "p_watermark_column": {
+                    "value": "@item().watermark_column",
+                    "type": "Expression"
+                  },
+                  "p_last_watermark": {
+                    "value": "@string(item().last_successful_watermark)",
+                    "type": "Expression"
+                  },
+                  "p_primary_keys": {
+                    "value": "@item().primary_key_columns",
+                    "type": "Expression"
+                  },
+                  "p_batch_id": {
+                    "value": "@pipeline().RunId",
+                    "type": "Expression"
+                  }
                 },
                 "waitOnCompletion": true,
                 "workspaceId": "00000000-0000-0000-0000-000000000000",
