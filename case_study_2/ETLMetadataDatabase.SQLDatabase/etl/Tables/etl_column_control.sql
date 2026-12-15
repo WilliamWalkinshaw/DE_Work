@@ -1,4 +1,4 @@
-CREATE TABLE [dbo].[etl_column_control] (
+CREATE TABLE [etl].[etl_column_control] (
     [column_control_id] BIGINT        IDENTITY (1, 1) NOT NULL,
     [control_id]        INT           NOT NULL,
     [column_name]       VARCHAR (128) NOT NULL,

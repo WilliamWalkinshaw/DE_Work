@@ -1,4 +1,4 @@
-CREATE TABLE [dbo].[etl_execution_log] (
+CREATE TABLE [etl].[etl_execution_log] (
     [execution_id]    BIGINT         IDENTITY (1, 1) NOT NULL,
     [batch_id]        VARCHAR (100)  NOT NULL,
     [pipeline_run_id] VARCHAR (100)  NOT NULL,
